@@ -18,7 +18,8 @@
     "test": "npm run test -w @quiz/shared && npm run test -w @quiz/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "setup": "npm run db:up && npm run db:migrate && npm run db:seed",
-    "start": "node apps/api/dist/migrate.js && node apps/api/dist/seed.js && node apps/api/dist/server.js"
+    "start": "node apps/api/dist/migrate.js && node apps/api/dist/seed.js && node apps/api/dist/seed-demo.js && node apps/api/dist/server.js",
+    "db:seed:demo": "npm run db:seed:demo -w @quiz/api"
   },
   "engines": {
     "node": ">=20"

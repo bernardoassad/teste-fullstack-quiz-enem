@@ -71,6 +71,7 @@ Comandos úteis:
 | `npm run typecheck` | Checagem de tipos em todos os pacotes |
 | `npm run build` | Build de produção da API (`apps/api/dist`) e do front (`apps/web/dist`) |
 | `npm run db:migrate` / `npm run db:seed` | Migration e seed separados (o seed pode rodar quantas vezes quiser) |
+| `npm run db:seed:demo` | Cria ~40 leads fictícios (`@exemplo.com.br`) para ver o admin cheio. Pode rodar de novo: recria só os fictícios |
 
 ## Variáveis de ambiente
 
@@ -86,6 +87,7 @@ Comandos úteis:
 | `JWT_EXPIRES_IN_SECONDS` | não | `28800` (8h) | Validade da sessão do admin |
 | `RATE_LIMIT_ENABLED` | não | `true` | Liga/desliga o rate limit |
 | `WEB_DIST_DIR` | não | `apps/web/dist` | Se definido, a API também serve o front compilado (usado no deploy) |
+| `SEED_DEMO` | não | `false` | `true` faz o start criar os leads fictícios de demonstração |
 | `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | não | ver abaixo | Usuário criado pelo seed |
 
 A API valida as variáveis ao subir: se faltar alguma obrigatória, ela nem inicia e diz qual falta.
@@ -221,7 +223,7 @@ Configuração do serviço no Railway:
 | Configuração | Valor |
 | --- | --- |
 | Build command | `npm run build` |
-| Start command | `npm start` (aplica a migration, roda o seed e sobe o servidor) |
+| Start command | `npm start` (aplica a migration, roda o seed, o seed de demonstração se `SEED_DEMO=true`, e sobe o servidor) |
 | Healthcheck path | `/api/health` |
 
 | Variável | Valor |
@@ -230,6 +232,7 @@ Configuração do serviço no Railway:
 | `JWT_SECRET` | `${{secret(64)}}` (o Railway gera um valor aleatório) |
 | `WEB_DIST_DIR` | `apps/web/dist` |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | opcional: troca o usuário do admin criado pelo seed |
+| `SEED_DEMO` | opcional: `true` recria os leads fictícios (`@exemplo.com.br`) a cada deploy, para demonstração |
 
 Depois, *Settings → Networking → Generate Domain* cria o endereço público. Cada push na `main` gera um deploy novo.
 
