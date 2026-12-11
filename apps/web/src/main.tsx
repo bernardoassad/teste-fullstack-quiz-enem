@@ -1,10 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
-import { DashboardPage } from './features/admin/DashboardPage';
-import { LoginPage } from './features/admin/LoginPage';
 import { CapturePage } from './features/quiz/CapturePage';
 import { IntroPage } from './features/quiz/IntroPage';
 import { QuestionPage } from './features/quiz/QuestionPage';
@@ -13,6 +11,11 @@ import { ResultPage } from './features/quiz/ResultPage';
 import { ApiError } from './lib/api';
 import { AuthProvider, RequireAuth } from './lib/auth';
 import './index.css';
+
+// A área admin (com Recharts) vira um arquivo separado: o aluno no celular
+// baixa só o quiz, que é o que importa para a conversão.
+const DashboardPage = lazy(() => import('./features/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const LoginPage = lazy(() => import('./features/admin/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,26 +34,28 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <QuizProvider>
-            <Routes>
-              {/* Quiz público */}
-              <Route path="/" element={<IntroPage />} />
-              <Route path="/quiz" element={<QuestionPage />} />
-              <Route path="/quiz/cadastro" element={<CapturePage />} />
-              <Route path="/resultado" element={<ResultPage />} />
+            <Suspense fallback={null}>
+              <Routes>
+                {/* Quiz público */}
+                <Route path="/" element={<IntroPage />} />
+                <Route path="/quiz" element={<QuestionPage />} />
+                <Route path="/quiz/cadastro" element={<CapturePage />} />
+                <Route path="/resultado" element={<ResultPage />} />
 
-              {/* Área administrativa */}
-              <Route path="/admin/login" element={<LoginPage />} />
-              <Route
-                path="/admin"
-                element={
-                  <RequireAuth>
-                    <DashboardPage />
-                  </RequireAuth>
-                }
-              />
+                {/* Área administrativa */}
+                <Route path="/admin/login" element={<LoginPage />} />
+                <Route
+                  path="/admin"
+                  element={
+                    <RequireAuth>
+                      <DashboardPage />
+                    </RequireAuth>
+                  }
+                />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
           </QuizProvider>
         </AuthProvider>
       </BrowserRouter>
