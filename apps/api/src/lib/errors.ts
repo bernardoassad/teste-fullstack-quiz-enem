@@ -35,7 +35,7 @@ function body(code: string, message: string, details?: Record<string, string[]>)
  * 429 → excesso de requisições (rate limit)
  * 500 → erro inesperado (detalhe só no log, nunca para o cliente)
  */
-export function registerErrorHandler(app: FastifyInstance) {
+export function registerErrorHandler(app: FastifyInstance, options: { spaFallback?: boolean } = {}) {
   app.setErrorHandler((error: FastifyError | Error, request, reply) => {
     if (error instanceof ZodError) {
       const flat = error.flatten();
@@ -70,6 +70,12 @@ export function registerErrorHandler(app: FastifyInstance) {
   });
 
   app.setNotFoundHandler((request, reply) => {
+    // Em produção a API também serve o front (SPA): qualquer GET fora de /api
+    // devolve o index.html e o React Router decide a tela (/admin, /resultado...).
+    const isFile = /\.[a-z0-9]+(\?.*)?$/i.test(request.url); // /assets/x.js que não existe deve dar 404
+    if (options.spaFallback && request.method === 'GET' && !request.url.startsWith('/api') && !isFile) {
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+    }
     reply.status(404).send(body('NOT_FOUND', `Rota ${request.method} ${request.url} não existe.`));
   });
 }

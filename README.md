@@ -39,7 +39,7 @@ Quiz público **"Qual é a sua chance real de passar no ENEM?"** com captura de 
 - Mobile first: o quiz foi desenhado para celular; no admin, a tabela vira lista de cartões.
 - Visual próprio ("marca-texto" de caderno de estudos), transições entre perguntas, avanço automático ao escolher e atalhos de teclado (A–E).
 
-**O que ficou de fora:** deploy público (precisa das minhas contas; o passo a passo está em [Deploy](#deploy)).
+**Deploy:** um serviço no Railway (API servindo o front) + Postgres. Veja [Deploy](#deploy).
 
 ## Como rodar localmente
 
@@ -85,6 +85,7 @@ Comandos úteis:
 | `CORS_ORIGIN` | não | `http://localhost:5173` | Origens liberadas (separe várias por vírgula) |
 | `JWT_EXPIRES_IN_SECONDS` | não | `28800` (8h) | Validade da sessão do admin |
 | `RATE_LIMIT_ENABLED` | não | `true` | Liga/desliga o rate limit |
+| `WEB_DIST_DIR` | não | `apps/web/dist` | Se definido, a API também serve o front compilado (usado no deploy) |
 | `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | não | ver abaixo | Usuário criado pelo seed |
 
 A API valida as variáveis ao subir: se faltar alguma obrigatória, ela nem inicia e diz qual falta.
@@ -208,11 +209,24 @@ O pacote `shared` é o ponto central: **o mesmo schema Zod valida o formulário 
 - **Rastreamento de origem** (`utm_source`, `utm_campaign`) salvo no lead, para o marketing saber qual canal converte.
 - Testes E2E automatizados no CI (o fluxo foi testado com Playwright, mas o script não está no repositório) e GitHub Actions rodando testes + typecheck.
 - Busca sem acento (`unaccent`) e índice trigram se a base crescer.
-- Deploy com migrations rodando no pipeline.
 
 ## Deploy
 
-Não publiquei porque depende das minhas contas, mas o projeto está pronto para isso:
+O projeto sobe como **um único serviço** + Postgres no Railway: em produção, a própria API serve o front compilado (`apps/web/dist`). Front e API ficam na mesma origem, então não há CORS para configurar.
 
-1. **API + Postgres no Railway (ou Render):** crie o Postgres, configure as variáveis da API (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` com a URL do front), use o build `npm install && npm run build -w @quiz/api` e o start `npm run db:migrate:prod -w @quiz/api && npm run db:seed:prod -w @quiz/api && npm start -w @quiz/api`.
-2. **Front na Vercel:** diretório `apps/web`, build `npm run build`, saída `dist`, variável `VITE_API_URL` com a URL da API. O `vercel.json` já redireciona as rotas da SPA para o `index.html`.
+O `railway.json` já define o build (`npm run build`), o start (`npm start`: migration → seed → servidor) e o healthcheck (`/api/health`). No Railway:
+
+1. Crie um projeto a partir deste repositório e adicione um banco **PostgreSQL**.
+2. No serviço do app, configure as variáveis:
+
+| Variável | Valor |
+| --- | --- |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do projeto) |
+| `JWT_SECRET` | um valor longo e aleatório |
+| `NODE_ENV` | `production` |
+| `WEB_DIST_DIR` | `apps/web/dist` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | o usuário do admin criado pelo seed |
+
+3. Gere um domínio público em *Settings → Networking*.
+
+Se preferir separar, o front também funciona sozinho na Vercel (diretório `apps/web`, variável `VITE_API_URL` com a URL da API; o `vercel.json` já trata as rotas da SPA) e a API com `CORS_ORIGIN` apontando para o domínio do front.

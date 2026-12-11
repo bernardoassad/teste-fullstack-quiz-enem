@@ -1,5 +1,6 @@
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Database } from './db/client';
 import type { Env } from './env';
@@ -14,7 +15,13 @@ import { quizRoutes } from './modules/quiz/quiz.routes';
  * parâmetro (injeção de dependência): os testes passam um banco de teste
  * e usam app.inject() sem abrir porta nenhuma.
  */
-export async function buildApp(deps: { db: Database; env: Env; logger?: FastifyServerOptions['logger'] }) {
+export async function buildApp(deps: {
+  db: Database;
+  env: Env;
+  logger?: FastifyServerOptions['logger'];
+  /** Pasta do front já compilado (apps/web/dist). Se vier, a API também serve o site. */
+  webDistDir?: string;
+}) {
   const app = Fastify({
     logger: deps.logger ?? false,
     trustProxy: true, // atrás de proxy (Railway/Render), pega o IP real para o rate limit
@@ -24,7 +31,21 @@ export async function buildApp(deps: { db: Database; env: Env; logger?: FastifyS
   app.decorate('db', deps.db);
   app.decorate('env', deps.env);
 
-  registerErrorHandler(app);
+  registerErrorHandler(app, { spaFallback: !!deps.webDistDir });
+
+  if (deps.webDistDir) {
+    // Front e API na mesma origem: um único serviço no deploy e nada de CORS.
+    await app.register(fastifyStatic, {
+      root: deps.webDistDir,
+      wildcard: false,
+      cacheControl: false, // quem decide o cache é o setHeaders abaixo
+      // Arquivos de /assets têm hash no nome: podem ficar em cache por 1 ano.
+      setHeaders: (res, filePath) => {
+        if (filePath.includes('assets')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        else res.setHeader('Cache-Control', 'no-cache');
+      },
+    });
+  }
 
   await app.register(cors, {
     origin: deps.env.CORS_ORIGIN.split(',').map((o) => o.trim()),

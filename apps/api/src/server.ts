@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { buildApp } from './app';
 import { createDatabase } from './db/client';
 import { loadEnv } from './env';
@@ -8,6 +9,7 @@ const { db, pool } = createDatabase(env.DATABASE_URL);
 const app = await buildApp({
   db,
   env,
+  webDistDir: env.WEB_DIST_DIR ? path.resolve(env.WEB_DIST_DIR) : undefined,
   logger: env.NODE_ENV === 'production' ? true : { level: 'info' },
 });
 
