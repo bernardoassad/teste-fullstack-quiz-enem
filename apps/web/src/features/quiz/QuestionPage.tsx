@@ -24,6 +24,11 @@ export function QuestionPage() {
   const selected = question ? state.answers[question.id] : undefined;
   const isLast = index === total - 1;
 
+  // Id da pergunta que está na tela AGORA. Durante a animação de saída, a pergunta
+  // anterior ainda existe no DOM por ~200 ms; um toque rápido nela seria ignorado.
+  const currentQuestionId = useRef<number>();
+  currentQuestionId.current = question?.id;
+
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const goNext = useCallback(() => {
@@ -47,14 +52,14 @@ export function QuestionPage() {
   };
 
   const choose = useCallback(
-    (optionId: number) => {
-      if (!question) return;
-      state.selectOption(question.id, optionId);
+    (questionId: number, optionId: number) => {
+      if (questionId !== currentQuestionId.current) return;
+      state.selectOption(questionId, optionId);
       // Avança sozinho depois de um instante, para o aluno ver o que marcou.
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(goNext, AUTO_ADVANCE_MS);
     },
-    [question, state, goNext],
+    [state, goNext],
   );
 
   // Atalho de teclado: 1–5 ou A–E escolhem a alternativa.
@@ -64,7 +69,7 @@ export function QuestionPage() {
       const key = e.key.toUpperCase();
       const pos = /^[1-9]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
       const option = question.options[pos];
-      if (option) choose(option.id);
+      if (option) choose(question.id, option.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -148,7 +153,7 @@ export function QuestionPage() {
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() => choose(option.id)}
+                    onClick={() => choose(question.id, option.id)}
                     className={cn(
                       'group flex w-full items-center gap-4 rounded-2xl border-2 bg-white px-4 py-4 text-left transition-all sm:px-5',
                       isSelected

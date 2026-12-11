@@ -63,7 +63,9 @@ export function CapturePage() {
   });
 
   // Ao chegar aqui, rola para o topo (no celular o teclado costuma deixar a tela deslocada).
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   if (content.isPending) {
     return (
