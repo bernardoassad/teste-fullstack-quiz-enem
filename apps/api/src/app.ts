@@ -1,3 +1,4 @@
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
@@ -46,6 +47,9 @@ export async function buildApp(deps: {
       },
     });
   }
+
+  // Lê o cookie de sessão do admin (request.cookies) e permite gravá-lo (reply.setCookie).
+  await app.register(cookie);
 
   await app.register(cors, {
     origin: deps.env.CORS_ORIGIN.split(',').map((o) => o.trim()),

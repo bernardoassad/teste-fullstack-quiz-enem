@@ -28,7 +28,7 @@ Quiz público **"Qual é a sua chance real de passar no ENEM?"** com captura de 
 - Formulário de captura **depois** das perguntas e **antes** do resultado, com validação no front e no back.
 - Pontuação **calculada no servidor**, faixa de diagnóstico e resumo das respostas.
 - Admin com login (usuário criado pelo seed), listagem, busca por nome/e-mail, filtro por faixa e drawer com todas as respostas do lead.
-- Rotas do admin protegidas **no backend** (JWT); o front só esconde a navegação.
+- Rotas do admin protegidas **no backend** (JWT em cookie `httpOnly`); o front só esconde a navegação.
 - Postgres com migration e seed.
 
 **Diferenciais que entraram**
@@ -81,7 +81,7 @@ Comandos úteis:
 | --- | --- | --- | --- |
 | `DATABASE_URL` | sim | `postgresql://postgres:postgres@localhost:5433/quiz_enem` | Banco principal |
 | `DATABASE_URL_TEST` | só nos testes | `postgresql://postgres:postgres@localhost:5433/quiz_enem_test` | Banco dos testes (é apagado a cada execução) |
-| `JWT_SECRET` | sim | mín. 16 caracteres | Assina o token do admin |
+| `JWT_SECRET` | sim | mín. 16 caracteres | Assina o token da sessão do admin (que vai no cookie) |
 | `PORT` | não | `3333` | Porta da API |
 | `CORS_ORIGIN` | não | `http://localhost:5173` | Origens liberadas (separe várias por vírgula) |
 | `JWT_EXPIRES_IN_SECONDS` | não | `28800` (8h) | Validade da sessão do admin |
@@ -118,12 +118,13 @@ Base: `/api`. Erros sempre no mesmo formato:
 | --- | --- | --- | --- |
 | `GET` | `/quiz` | — | `200` título e perguntas com alternativas (**sem os pesos**) |
 | `POST` | `/leads` | — | `201` lead novo · `200` e-mail já existia (atualizado) · `400` dados inválidos · `422` respostas não batem com o quiz · `429` excesso de envios |
-| `POST` | `/auth/login` | — | `200` token + usuário · `400` · `401` credenciais erradas · `429` |
-| `GET` | `/auth/me` | Bearer | `200` usuário logado · `401` |
-| `GET` | `/admin/leads?search=&band=&page=&pageSize=` | Bearer | `200` lista paginada · `400` filtro inválido · `401` |
-| `GET` | `/admin/leads/:id` | Bearer | `200` lead + respostas · `400` id malformado · `404` |
-| `GET` | `/admin/leads/export?search=&band=` | Bearer | `200` CSV |
-| `GET` | `/admin/stats` | Bearer | `200` números do dashboard |
+| `POST` | `/auth/login` | — | `200` usuário + grava o cookie `quiz_admin` · `400` · `401` credenciais erradas · `429` |
+| `POST` | `/auth/logout` | — | `204` apaga o cookie |
+| `GET` | `/auth/me` | cookie | `200` usuário logado · `401` |
+| `GET` | `/admin/leads?search=&band=&page=&pageSize=` | cookie | `200` lista paginada · `400` filtro inválido · `401` |
+| `GET` | `/admin/leads/:id` | cookie | `200` lead + respostas · `400` id malformado · `404` |
+| `GET` | `/admin/leads/export?search=&band=` | cookie | `200` CSV |
+| `GET` | `/admin/stats` | cookie | `200` números do dashboard |
 | `GET` | `/health` | — | `200` |
 
 Exemplo de envio de lead:
@@ -146,7 +147,7 @@ npm test
 
 - **`packages/shared`**: faixas (inclusive as bordas 30/31, 55/56, 80/81), validação de nome, e-mail e telefone com DDD.
 - **`apps/api/src/domain`**: cálculo da pontuação (máximo, mínimo, cenário misto, resposta faltando, alternativa de outra pergunta, pergunta repetida, normalização).
-- **`apps/api/test`**: integração com Postgres de verdade via `app.inject` (sem abrir porta): quiz sem pesos, envio 201/200/400/422, score enviado pelo cliente ignorado, busca, filtro, paginação, detalhe, CSV, stats, 401 em todas as rotas de admin, token adulterado e rate limit.
+- **`apps/api/test`**: integração com Postgres de verdade via `app.inject` (sem abrir porta): quiz sem pesos, envio 201/200/400/422, score enviado pelo cliente ignorado, busca, filtro, paginação, detalhe, CSV, stats, 401 em todas as rotas de admin, cookie de sessão (`httpOnly`, `SameSite=Strict`, token fora do JSON), logout, token adulterado e rate limit.
 
 Também rodei o fluxo completo num navegador (Playwright): responder, voltar e trocar resposta, F5 no meio do quiz, erros do formulário, resultado, login, busca, filtro, drawer, CSV e sessão inválida.
 
@@ -184,6 +185,7 @@ O pacote `shared` é o ponto central: **o mesmo schema Zod valida o formulário 
 
 - Senha com bcrypt; login com a mesma mensagem e tempo parecido para "e-mail não existe" e "senha errada" (não revela quem é admin).
 - Hook de autenticação registrado no **plugin inteiro** de `/api/admin`: uma rota nova de admin já nasce protegida.
+- Sessão num cookie `httpOnly` (o JavaScript não lê o token), `Secure` em HTTPS, `SameSite=Strict` (outro site não consegue usar a sessão: proteção contra CSRF) e `Path=/api`. O token nunca aparece no corpo das respostas, e o logout apaga o cookie no servidor.
 - Rate limit: 10 envios de lead a cada 10 min por IP e 5 tentativas de login por minuto.
 - Busca com `%` e `_` escapados (a busca do usuário não vira curinga do LIKE) e queries parametrizadas pelo ORM.
 - CSV protegido contra *CSV injection* (célula começando com `=`, `+`, `-` ou `@` vira texto).
@@ -192,7 +194,7 @@ O pacote `shared` é o ponto central: **o mesmo schema Zod valida o formulário 
 
 - **Fastify**: rápido, com plugins encapsulados (é isso que deixa proteger todo o `/admin` com um hook) e `app.inject` para testar sem subir servidor.
 - **Drizzle** em vez de Prisma: SQL tipado, migrations em SQL puro e versionado (`apps/api/drizzle`), sem binário de engine.
-- **JWT no header** (`Authorization: Bearer`) em vez de cookie: front e API ficam em domínios separados no deploy, e assim evito configurar CORS com credenciais e SameSite. A troca está explicada abaixo.
+- **Sessão em cookie `httpOnly`** em vez de `localStorage`: o login grava o JWT num cookie que o JavaScript da página não consegue ler, então um script malicioso (XSS) não rouba a sessão. Funciona sem configurar CORS porque, no deploy, a API serve o front e os dois ficam no mesmo domínio.
 
 **Front**
 
@@ -204,7 +206,7 @@ O pacote `shared` é o ponto central: **o mesmo schema Zod valida o formulário 
 
 ## O que eu faria com mais tempo
 
-- **Token em cookie `httpOnly`** em vez de `localStorage` (protege melhor contra XSS) e *refresh token*. Mantive o JWT no header pela simplicidade com domínios separados.
+- **Refresh token** com sessão curta (ex.: 15 min) e renovação automática, e uma lista de sessões revogadas para derrubar um login na hora.
 - **CRUD das perguntas no admin.** Hoje o conteúdo está no banco e o front não precisa de redeploy, mas a edição é pelo seed/SQL. O próximo passo seria uma tela para o marketing, com versionamento do quiz.
 - **Rate limit com Redis**: o atual é em memória e vale por instância. Com várias réplicas, o limite precisa ser compartilhado.
 - **Consentimento LGPD** explícito no formulário (checkbox + texto da política) e registro da data do aceite.
@@ -236,4 +238,4 @@ Configuração do serviço no Railway:
 
 Depois, *Settings → Networking → Generate Domain* cria o endereço público. Cada push na `main` gera um deploy novo.
 
-Se preferir separar, o front também funciona sozinho na Vercel (diretório `apps/web`, variável `VITE_API_URL` com a URL da API; o `vercel.json` já trata as rotas da SPA) e a API com `CORS_ORIGIN` apontando para o domínio do front.
+Front e API precisam ficar no **mesmo domínio** (como neste deploy), porque a sessão do admin usa um cookie `SameSite=Strict`. Para separar em domínios diferentes, seria preciso trocar para `SameSite=None` e liberar CORS com credenciais.

@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
 import jwt from 'jsonwebtoken';
-import type { AdminUserDTO, LoginResponseDTO } from '@quiz/shared';
+import type { AdminUserDTO } from '@quiz/shared';
 import type { Database } from '../../db/client';
 import { adminUsers } from '../../db/schema';
 import { AppError, unauthorized } from '../../lib/errors';
@@ -16,12 +16,18 @@ interface TokenPayload {
 // parecido nos dois casos e ninguém descobre quais e-mails são de admin.
 const DUMMY_HASH = bcrypt.hashSync('senha-que-nao-existe', 10);
 
+export interface LoginResult {
+  token: string;
+  expiresIn: number;
+  user: AdminUserDTO;
+}
+
 export async function login(
   db: Database,
   credentials: { email: string; password: string },
   secret: string,
   expiresIn: number,
-): Promise<LoginResponseDTO> {
+): Promise<LoginResult> {
   const user = await db.query.adminUsers.findFirst({ where: eq(adminUsers.email, credentials.email) });
   const passwordOk = await bcrypt.compare(credentials.password, user?.passwordHash ?? DUMMY_HASH);
 

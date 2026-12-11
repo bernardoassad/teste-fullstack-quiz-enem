@@ -28,10 +28,11 @@ afterAll(async () => {
   await ctx?.close();
 });
 
-const auth = () => ({ authorization: `Bearer ${token}` });
+// O navegador manda o cookie sozinho; nos testes, mandamos o mesmo cabeçalho na mão.
+const auth = () => ({ cookie: `quiz_admin=${token}` });
 
 describe('autenticação', () => {
-  it('login com credenciais certas devolve token e usuário', async () => {
+  it('login grava o token num cookie httpOnly e NÃO devolve o token no JSON', async () => {
     const res = await ctx.app.inject({
       method: 'POST',
       url: '/api/auth/login',
@@ -39,7 +40,34 @@ describe('autenticação', () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().user.email).toBe(TEST_ADMIN.email);
-    expect(res.json().token).toEqual(expect.any(String));
+    expect(res.json()).not.toHaveProperty('token');
+
+    const cookie = res.cookies.find((c) => c.name === 'quiz_admin');
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api', maxAge: 3600 });
+    expect(cookie?.value).toEqual(expect.any(String));
+  });
+
+  it('com o cookie, /api/auth/me devolve quem está logado', async () => {
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: auth() });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ email: TEST_ADMIN.email, name: TEST_ADMIN.name });
+  });
+
+  it('logout apaga o cookie (204), mesmo sem sessão', async () => {
+    const res = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout' });
+    expect(res.statusCode).toBe(204);
+    const cookie = res.cookies.find((c) => c.name === 'quiz_admin');
+    expect(cookie?.value).toBe('');
+    expect(cookie?.maxAge).toBe(0);
+  });
+
+  it('não aceita mais o token no header Authorization (só pelo cookie)', async () => {
+    const res = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/admin/leads',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.statusCode).toBe(401);
   });
 
   it('senha errada e e-mail inexistente dão a MESMA resposta 401', async () => {
@@ -59,18 +87,18 @@ describe('autenticação', () => {
   });
 
   it.each(['/api/admin/leads', '/api/admin/stats', '/api/admin/leads/export', '/api/auth/me'])(
-    '%s exige token (401 sem token)',
+    '%s exige sessão (401 sem o cookie)',
     async (url) => {
       const res = await ctx.app.inject({ method: 'GET', url });
       expect(res.statusCode).toBe(401);
     },
   );
 
-  it('recusa token adulterado', async () => {
+  it('recusa cookie com token adulterado', async () => {
     const res = await ctx.app.inject({
       method: 'GET',
       url: '/api/admin/leads',
-      headers: { authorization: `Bearer ${token}x` },
+      headers: { cookie: `quiz_admin=${token}x` },
     });
     expect(res.statusCode).toBe(401);
   });

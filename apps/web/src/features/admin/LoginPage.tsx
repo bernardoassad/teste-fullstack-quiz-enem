@@ -11,12 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/misc';
 import { api, ApiError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useMe } from '@/lib/auth';
 
 type LoginForm = z.input<typeof loginSchema>;
 
 export function LoginPage() {
-  const { token, signIn } = useAuth();
+  const { signIn } = useAuth();
+  const me = useMe();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/admin';
@@ -41,7 +42,8 @@ export function LoginPage() {
     },
   });
 
-  if (token) return <Navigate to={redirectTo} replace />;
+  // Já tem sessão válida (cookie): vai direto para o painel.
+  if (me.data) return <Navigate to={redirectTo} replace />;
 
   return (
     <div className="grid-paper grid min-h-dvh place-items-center px-5 py-10">

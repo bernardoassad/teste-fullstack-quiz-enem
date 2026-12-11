@@ -68,8 +68,8 @@ export interface AdminUserDTO {
   email: string;
 }
 
+/** O token NÃO vem no JSON: ele vai num cookie httpOnly que o JavaScript não lê. */
 export interface LoginResponseDTO {
-  token: string;
   expiresIn: number;
   user: AdminUserDTO;
 }

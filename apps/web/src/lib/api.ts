@@ -1,7 +1,6 @@
 import type { ApiErrorDTO } from '@quiz/shared';
 
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
-const TOKEN_KEY = 'quiz:admin-token';
 
 /** Erro vindo da API, com status e (se houver) erros por campo. */
 export class ApiError extends Error {
@@ -15,13 +14,13 @@ export class ApiError extends Error {
   }
 }
 
-export const tokenStorage = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
-};
+/**
+ * Sessão do admin: o token fica num cookie httpOnly que o próprio navegador
+ * guarda e envia. Este código nunca vê o token (de propósito: um script
+ * malicioso na página também não veria).
+ */
 
-/** Chamado quando a API responde 401 numa rota autenticada (o AuthProvider registra). */
+/** Chamado quando uma rota do admin responde 401 (o AuthProvider registra). */
 let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (handler: (() => void) | null) => {
   onUnauthorized = handler;
@@ -30,6 +29,7 @@ export const setUnauthorizedHandler = (handler: (() => void) | null) => {
 interface RequestOptions {
   method?: 'GET' | 'POST';
   body?: unknown;
+  /** Rota do admin: se responder 401, a sessão é encerrada no front. */
   auth?: boolean;
   signal?: AbortSignal;
 }
@@ -37,10 +37,6 @@ interface RequestOptions {
 async function rawRequest(path: string, { method = 'GET', body, auth = false, signal }: RequestOptions) {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (auth) {
-    const token = tokenStorage.get();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
 
   let response: Response;
   try {
@@ -48,6 +44,7 @@ async function rawRequest(path: string, { method = 'GET', body, auth = false, si
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin', // manda o cookie de sessão (front e API no mesmo domínio)
       signal,
     });
   } catch (err) {
@@ -71,6 +68,7 @@ async function rawRequest(path: string, { method = 'GET', body, auth = false, si
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await rawRequest(path, options);
+  if (response.status === 204) return undefined as T; // ex.: logout, sem corpo
   return (await response.json()) as T;
 }
 

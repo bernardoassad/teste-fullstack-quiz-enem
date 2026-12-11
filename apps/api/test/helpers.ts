@@ -53,11 +53,14 @@ export async function buildAnswers(app: TestApp, pick: (optionCount: number) => 
   return quiz.questions.map((q) => ({ questionId: q.id, optionId: q.options[pick(q.options.length)]!.id }));
 }
 
+/** Faz login e devolve o token que veio no cookie quiz_admin (como o navegador guardaria). */
 export async function loginToken(app: TestApp) {
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/login',
     payload: { email: TEST_ADMIN.email, password: TEST_ADMIN.password },
   });
-  return (res.json() as { token: string }).token;
+  const cookie = res.cookies.find((c) => c.name === 'quiz_admin');
+  if (!cookie) throw new Error('Login não gravou o cookie de sessão.');
+  return cookie.value;
 }
