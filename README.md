@@ -212,21 +212,25 @@ O pacote `shared` é o ponto central: **o mesmo schema Zod valida o formulário 
 
 ## Deploy
 
+**No ar:** https://quizapi-production-e8193a29.up.railway.app (admin em `/admin`, com as credenciais acima).
+
 O projeto sobe como **um único serviço** + Postgres no Railway: em produção, a própria API serve o front compilado (`apps/web/dist`). Front e API ficam na mesma origem, então não há CORS para configurar.
 
-O `railway.json` já define o build (`npm run build`), o start (`npm start`: migration → seed → servidor) e o healthcheck (`/api/health`). No Railway:
+Configuração do serviço no Railway:
 
-1. Crie um projeto a partir deste repositório e adicione um banco **PostgreSQL**.
-2. No serviço do app, configure as variáveis:
+| Configuração | Valor |
+| --- | --- |
+| Build command | `npm run build` |
+| Start command | `npm start` (aplica a migration, roda o seed e sobe o servidor) |
+| Healthcheck path | `/api/health` |
 
 | Variável | Valor |
 | --- | --- |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do projeto) |
-| `JWT_SECRET` | um valor longo e aleatório |
-| `NODE_ENV` | `production` |
+| `JWT_SECRET` | `${{secret(64)}}` (o Railway gera um valor aleatório) |
 | `WEB_DIST_DIR` | `apps/web/dist` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | o usuário do admin criado pelo seed |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | opcional: troca o usuário do admin criado pelo seed |
 
-3. Gere um domínio público em *Settings → Networking*.
+Depois, *Settings → Networking → Generate Domain* cria o endereço público. Cada push na `main` gera um deploy novo.
 
 Se preferir separar, o front também funciona sozinho na Vercel (diretório `apps/web`, variável `VITE_API_URL` com a URL da API; o `vercel.json` já trata as rotas da SPA) e a API com `CORS_ORIGIN` apontando para o domínio do front.
