@@ -1,0 +1,24 @@
+{
+  "name": "quiz-enem",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Quiz de diagnóstico ENEM + área administrativa de leads",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate -w @quiz/api",
+    "db:seed": "npm run db:seed -w @quiz/api",
+    "dev": "npm run dev:api & npm run dev:web",
+    "dev:api": "npm run dev -w @quiz/api",
+    "dev:web": "npm run dev -w @quiz/web",
+    "build": "npm run build -w @quiz/api && npm run build -w @quiz/web",
+    "test": "npm run test -w @quiz/shared && npm run test -w @quiz/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
