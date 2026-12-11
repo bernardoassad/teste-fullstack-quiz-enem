@@ -11,7 +11,9 @@
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file=.env src/db/seed.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate:prod": "node dist/migrate.js",
+    "db:seed:prod": "node dist/seed.js"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

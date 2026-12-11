@@ -11,14 +11,18 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "npm run db:migrate -w @quiz/api",
     "db:seed": "npm run db:seed -w @quiz/api",
-    "dev": "npm run dev:api & npm run dev:web",
+    "dev": "concurrently -n api,web -c blue,yellow \"npm run dev -w @quiz/api\" \"npm run dev -w @quiz/web\"",
     "dev:api": "npm run dev -w @quiz/api",
     "dev:web": "npm run dev -w @quiz/web",
     "build": "npm run build -w @quiz/api && npm run build -w @quiz/web",
     "test": "npm run test -w @quiz/shared && npm run test -w @quiz/api",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "setup": "npm run db:up && npm run db:migrate && npm run db:seed"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }
