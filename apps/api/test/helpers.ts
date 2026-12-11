@@ -8,7 +8,7 @@ import type { Env } from '../src/env';
 export const TEST_ADMIN = { name: 'Admin Teste', email: 'admin@teste.com', password: 'Senha@Teste1' };
 
 const TEST_DB_URL =
-  process.env.DATABASE_URL_TEST ?? 'postgresql://postgres:postgres@localhost:5432/quiz_enem_test';
+  process.env.DATABASE_URL_TEST ?? 'postgresql://postgres:postgres@localhost:5433/quiz_enem_test';
 
 /**
  * Sobe a aplicação contra o banco de TESTE: zera o schema, aplica as

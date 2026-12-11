@@ -43,7 +43,7 @@ Quiz público **"Qual é a sua chance real de passar no ENEM?"** com captura de 
 
 ## Como rodar localmente
 
-Pré-requisitos: **Node 20+** e **Docker** (só para o Postgres; se já tiver um Postgres rodando, aponte o `DATABASE_URL` para ele).
+Pré-requisitos: **Node 20+** e **Docker** (só para o Postgres, que sobe na porta **5433** para não brigar com um Postgres local na 5432; se preferir usar o seu, aponte o `DATABASE_URL` para ele).
 
 ```bash
 # 1. Dependências (monorepo com npm workspaces)
@@ -78,8 +78,8 @@ Comandos úteis:
 
 | Variável | Obrigatória | Exemplo / padrão | Para que serve |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | sim | `postgresql://postgres:postgres@localhost:5432/quiz_enem` | Banco principal |
-| `DATABASE_URL_TEST` | só nos testes | `postgresql://postgres:postgres@localhost:5432/quiz_enem_test` | Banco dos testes (é apagado a cada execução) |
+| `DATABASE_URL` | sim | `postgresql://postgres:postgres@localhost:5433/quiz_enem` | Banco principal |
+| `DATABASE_URL_TEST` | só nos testes | `postgresql://postgres:postgres@localhost:5433/quiz_enem_test` | Banco dos testes (é apagado a cada execução) |
 | `JWT_SECRET` | sim | mín. 16 caracteres | Assina o token do admin |
 | `PORT` | não | `3333` | Porta da API |
 | `CORS_ORIGIN` | não | `http://localhost:5173` | Origens liberadas (separe várias por vírgula) |

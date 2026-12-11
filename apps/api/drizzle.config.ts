@@ -5,6 +5,6 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/quiz_enem',
+    url: process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5433/quiz_enem',
   },
 });
