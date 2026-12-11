@@ -25,7 +25,7 @@ beforeAll(async () => {
   token = await loginToken(ctx.app);
 });
 afterAll(async () => {
-  await ctx.close();
+  await ctx?.close();
 });
 
 const auth = () => ({ authorization: `Bearer ${token}` });

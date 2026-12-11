@@ -8,7 +8,7 @@ beforeAll(async () => {
   ctx = await setupTestApp();
 });
 afterAll(async () => {
-  await ctx.close();
+  await ctx?.close();
 });
 
 const contact = { name: 'Maria Silva', email: 'maria@email.com', phone: '(11) 98765-4321' };

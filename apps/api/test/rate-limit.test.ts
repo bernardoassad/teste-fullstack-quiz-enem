@@ -7,7 +7,7 @@ beforeAll(async () => {
   ctx = await setupTestApp({ RATE_LIMIT_ENABLED: true });
 });
 afterAll(async () => {
-  await ctx.close();
+  await ctx?.close();
 });
 
 describe('rate limit', () => {
